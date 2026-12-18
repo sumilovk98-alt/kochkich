@@ -1,0 +1,29 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Распаковать самый свежий zip
+        run: |
+          z=$(git -c core.quotepath=false log --diff-filter=AM --name-only --pretty=format: -- '*.zip' | grep . | head -1)
+          echo "Архив: $z"
+          unzip -o -q "$z"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.12"
+      - run: gradle build --no-daemon
+        working-directory: windjump
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windjump
+          path: windjump/build/libs/windjump-1.0.0.jar
